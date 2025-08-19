@@ -1,75 +1,98 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { StyleSheet, View, SafeAreaView, StatusBar, Text } from 'react-native';
+// --- STEP 1: Make sure to import your MapViewComponent ---
+import MapViewComponent from '../../components/MapViewComponent';
+import SpeedometerComponent from '../../components/SpeedometerComponent';
+import MusicPlayerComponent from '../../components/MusicPlayerComponent';
+import * as Location from 'expo-location';
 
-import { HelloWave } from '@/components/HelloWave';
-import ParallaxScrollView from '@/components/ParallaxScrollView';
-import { ThemedText } from '@/components/ThemedText';
-import { ThemedView } from '@/components/ThemedView';
+export default function DashboardScreen() {
+  const [speed, setSpeed] = useState(0);
+  const [locationError, setLocationError] = useState<string | null>(null);
 
-export default function HomeScreen() {
+  // This logic correctly stays in the main screen
+  useEffect(() => {
+    let subscription: Location.LocationSubscription | null = null;
+    const startWatching = async () => {
+      let { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        setLocationError('Permission to access location was denied');
+        return;
+      }
+      subscription = await Location.watchPositionAsync(
+        {
+          accuracy: Location.Accuracy.BestForNavigation,
+          timeInterval: 1000,
+          distanceInterval: 1,
+        },
+        (newLocation) => {
+          const currentSpeedKmph = Math.round((newLocation.coords.speed || 0) * 3.6);
+          setSpeed(currentSpeedKmph);
+          setLocationError(null);
+        }
+      );
+    };
+    startWatching();
+    return () => {
+      if (subscription) {
+        subscription.remove();
+      }
+    };
+  }, []);
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+    <SafeAreaView style={styles.safeArea}>
+      <StatusBar barStyle="light-content" />
+      <View style={styles.container}>
+        {/* --- STEP 2: Replace the placeholder with the real component --- */}
+        <View style={[styles.column, styles.mapColumn]}>
+          <MapViewComponent setSpeed={setSpeed} />
+        </View>
+
+        <View style={[styles.column, styles.speedoColumn]}>
+          <SpeedometerComponent speed={speed} />
+          {locationError && <Text style={styles.errorText}>{locationError}</Text>}
+        </View>
+
+        <View style={[styles.column, styles.musicColumn]}>
+          <MusicPlayerComponent />
+        </View>
+      </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
+  safeArea: {
+    flex: 1,
+    backgroundColor: '#000',
+  },
+  container: {
+    flex: 1,
     flexDirection: 'row',
-    alignItems: 'center',
+    backgroundColor: '#0d0d0d',
+    padding: 8,
     gap: 8,
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  column: {
+    height: '100%',
+    borderRadius: 12,
+    backgroundColor: '#1a1a1a',
+    padding: 10,
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  mapColumn: {
+    flex: 3,
+    // We no longer need the placeholder styles here
   },
+  speedoColumn: {
+    flex: 4,
+  },
+  musicColumn: {
+    flex: 3,
+  },
+  errorText: {
+    color: 'red',
+    textAlign: 'center',
+    marginTop: 10,
+  }
 });
